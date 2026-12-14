@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar Control — Stock & Reconciliation</title>
+<style>
+:root{--bg:#f2f4f6;--panel:#fff;--ink:#17232d;--muted:#667580;--line:#dce2e6;--navy:#142f43;--gold:#e9c64a;--soft:#f7f8f9;--green:#16794b;--red:#b42318;--amber:#946200}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:20px max(16px,calc((100% - 1280px)/2));border-bottom:4px solid var(--gold)}
+h1{margin:0;font-size:25px}header p{margin:4px 0 0;color:#d5e0e7}
+nav{display:flex;gap:8px;overflow:auto;margin-top:16px}nav button{white-space:nowrap;background:transparent;color:white;border:1px solid #607482;border-radius:8px;padding:9px 14px;font-weight:650;cursor:pointer}nav button.active{background:var(--gold);color:#302800;border-color:var(--gold)}
+main{max-width:1280px;margin:auto;padding:18px 16px 50px}.toolbar,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.toolbar{justify-content:space-between;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #142f4308}
+h2{font-size:19px;margin:8px 0 12px}h3{font-size:15px;margin:0 0 8px}.muted,.hint{color:var(--muted)}.hint{font-size:12px}
+label{display:grid;gap:4px;color:var(--muted);font-size:12px;font-weight:600}
+input,select{font:inherit;color:var(--ink);background:white;border:1px solid #cbd5dc;border-radius:7px;padding:8px;min-width:0}
+input[type=number]{width:92px;text-align:right}.wide{width:100%}
+.btn{border:0;border-radius:8px;background:var(--navy);color:white;padding:9px 13px;font:inherit;font-weight:650;cursor:pointer}.btn.gold{background:var(--gold);color:#302800}.btn.light{background:#e9eef1;color:var(--ink)}.btn.danger{background:#fff0ee;color:var(--red)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d4ad20;outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}.metric{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:20px;display:block;margin-top:3px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:white}table{border-collapse:collapse;width:100%;min-width:1050px}th,td{padding:7px 8px;border-bottom:1px solid #e8ecef;text-align:right;white-space:nowrap}th{background:var(--navy);color:white;font-size:12px;position:sticky;top:0;z-index:2}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1;min-width:190px}th:first-child{background:var(--navy);z-index:3}tr.category td{background:#e8edf0;color:#243b4b;font-weight:800;text-align:left}tr.total td{background:#fff2bd;font-weight:750}td input{width:76px;padding:6px}
+.tabsheet[hidden],section[hidden]{display:none!important}.status{font-weight:700}.good{color:var(--green)}.bad{color:var(--red)}.warning{color:var(--amber)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.fieldgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.report-head{display:none}.right{text-align:right}.counterbar{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.counterbar label{min-width:180px}
+@media(max-width:650px){header{padding:16px}h1{font-size:21px}main{padding:12px 9px 35px}.panel{padding:10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:17px}}
+@media print{body{background:white;font-size:10px}header,nav,.noprint,.hint,.toolbar button{display:none!important}main{max-width:none;padding:0}.panel{border:0;box-shadow:none;padding:0}.tablewrap{overflow:visible;border:0}table{min-width:0;font-size:9px}th,td{padding:4px;white-space:normal}th:first-child,td:first-child{position:static}.report-head{display:block;margin-bottom:12px}.report-head h2{margin:0}.print-hide{display:none!important}}
+</style></head>
+<body>
+<header><h1>Bar Control</h1><p>Stock management · Counter reports · Daily payment reconciliation</p>
+<nav><button class="active" data-tab="stock">1. Stock & Products</button><button data-tab="history">2. History & Reports</button><button data-tab="finance">3. Reconciliation</button></nav></header>
+<main>
+<section id="stock">
+<div class="toolbar noprint"><div><h2>Stock sheet</h2><div class="muted">Each counter has its own stock figures. Product names and prices are shared.</div></div>
+<div class="counterbar"><label>Working counter<select id="counter"></select></label><label>Business date<input id="workDate" type="date"></label><button class="btn light" id="addCounter">＋ Add counter</button><button class="btn light" id="renameCounter">Rename</button></div></div>
+<div class="cards" id="stockCards"></div>
+<div class="panel noprint"><div class="row"><h3 style="margin-right:auto">Add a product</h3><input id="newCategory" placeholder="Category" style="width:150px"><input id="newProduct" placeholder="Product name" style="width:190px"><input id="newBP" type="number" min="0" placeholder="Buy price"><input id="newSP" type="number" min="0" placeholder="Sell price"><button class="btn" id="addProduct">Add product</button></div><p class="hint">Your 47 products from DRAFT.xlsx are loaded. You can add more products or change prices below.</p></div>
+
+<div class="panel noprint" id="scannerPanel">
+  <div class="row"><h3 style="margin-right:auto">Scan / Import a stock list</h3><span class="hint">Paper photo · Excel / CSV · PDF · Barcode</span></div>
+  <p class="hint">Import a list to preview product names and quantities before adding them. You can also scan product barcodes with your phone camera.</p>
+  <div class="fieldgrid">
+    <label>Upload paper photo, Excel, CSV or PDF
+      <input id="listFile" type="file" accept="image/*,.xlsx,.xls,.csv,.pdf">
+    </label>
+    <label>What should imported quantities update?
+      <select id="importTarget"><option value="opening">Opening stock</option><option value="added">Added stock</option></select>
+    </label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn" id="readList">Read uploaded list</button>
+    <button class="btn light" id="startBarcode">Start barcode camera</button>
+    <button class="btn light" id="stopBarcode">Stop camera</button>
+  </div>
+  <video id="barcodeVideo" playsinline muted hidden style="width:100%;max-height:260px;background:#111;border-radius:10px;margin-top:10px"></video>
+  <p class="hint" id="scanStatus" aria-live="polite">No list scanned yet. Check the preview before importing.</p>
+  <div class="tablewrap" id="importPreviewWrap" hidden style="margin-top:10px">
+    <table id="importPreview" style="min-width:650px"></table>
+  </div>
+  <div class="row" id="importActions" hidden style="justify-content:flex-end;margin-top:10px">
+    <button class="btn light" id="cancelImport">Cancel preview</button>
+    <button class="btn gold" id="applyImport">Add reviewed rows to stock</button>
+  </div>
+</div>
+
+<div class="tablewrap"><table id="stockTable"></table></div>
+<div class="row noprint" style="justify-content:flex-end;margin-top:12px"><button class="btn light" id="resetDay">Clear today's movement fields</button><button class="btn" id="nextDay">Save & start next day</button><button class="btn gold" id="saveDay">Save this counter & date</button></div>
+<p class="hint">Stock formula: Opening + Added + Returned − Complimentary − Transfer = stock available. Net sold units = stock available − Closing − Returned. Returned units are added back to physical stock and their value is deducted from sales. Complimentary is not counted as paid sales.</p>
+</section>
+<section id="history" hidden>
+<div class="toolbar"><div><h2>History & reports</h2><div class="muted">Review saved counter days and print a product sales report.</div></div><button class="btn gold" id="printReport">Print / Save PDF</button></div>
+<div class="panel"><div class="fieldgrid"><label>Saved date<select id="historyDate"></select></label><label>Counter<select id="historyCounter"></select></label><label>Report title<input id="reportTitle" placeholder="Daily Product Sales Report"></label></div><p class="hint">Choose “All counters” to combine saved counter records for the selected date.</p></div>
+<div class="report-head"><h2 id="printTitle">Product Sales Report</h2><div id="printMeta"></div></div>
+<div class="cards" id="historyCards"></div><div class="tablewrap"><table id="reportTable"></table></div>
+</section>
+<section id="finance" hidden>
+<div class="toolbar"><div><h2>Daily payment reconciliation</h2><div class="muted">Compare money received against product sales recorded on the stock sheet.</div></div></div>
+<div class="panel"><div class="fieldgrid"><label>Date<input id="financeDate" type="date"></label><label>Counter<select id="financeCounter"></select></label></div><p class="hint">Select one counter or All counters. Payment figures are saved separately for each counter and date.</p></div>
+<div class="cards" id="financeCards"></div>
+<div class="panel"><h3>Enter payments received (KES)</h3><div class="fieldgrid">
+<label>M-Pesa<input type="number" min="0" step=".01" id="payMpesa" placeholder="0.00"></label>
+<label>PDQ<input type="number" min="0" step=".01" id="payPdq" placeholder="0.00"></label>
+<label>Pesapal<input type="number" min="0" step=".01" id="payPesapal" placeholder="0.00"></label>
+<label>Cash<input type="number" min="0" step=".01" id="payCash" placeholder="0.00"></label>
+</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" id="savePayments">Save payments</button></div></div>
+<div class="panel"><h3>Reconciliation result</h3><div class="cards" id="reconCards"></div><p id="reconMessage" class="status"></p></div>
+<div class="panel"><h3>How the check works</h3><p>Expected sales = sold amount − returned amount. Total received = M-Pesa + PDQ + Pesapal + Cash.</p><p><b>Difference = Expected sales − Total received.</b> A positive difference means a shortfall to investigate. A negative difference means recorded payments are higher than expected sales.</p><p class="hint">This is a reconciliation warning, not proof of theft. Check timing differences, unpaid bills, refunds, voids, discounts and payment fees before concluding money is missing.</p></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const KEY='bar-control.v1';
+const PRODUCTS=[{"category": "BEERS", "name": "Savannah Lemon", "opening": 240.0, "bp": 229.0, "sp": 350.0}, {"category": "BEERS", "name": "Savannah Zero", "opening": 72.0, "bp": 250.0, "sp": 350.0}, {"category": "BEERS", "name": "Savannah Dry", "opening": 1368.0, "bp": 241.88, "sp": 350.0}, {"category": "BEERS", "name": "Hunters Dry", "opening": 240.0, "bp": 233.96, "sp": 350.0}, {"category": "BEERS", "name": "Hunters Gold", "opening": 120.0, "bp": 216.71, "sp": 350.0}, {"category": "BEERS", "name": "Heineken", "opening": 240.0, "bp": 233.71, "sp": 350.0}, {"category": "BEERS", "name": "Heineken Zero", "opening": 72.0, "bp": 216.71, "sp": 350.0}, {"category": "SOFT DRINKS", "name": "Soda", "opening": 300.0, "bp": 270.0, "sp": 200.0}, {"category": "SOFT DRINKS", "name": "Water", "opening": 132.0, "bp": 98.33333333333333, "sp": 150.0}, {"category": "COCNAG", "name": "Martel vs", "opening": 12.0, "bp": 49.166666666666664, "sp": 12000.0}, {"category": "COCNAG", "name": "Martel vsop", "opening": 5.0, "bp": 49.166666666666664, "sp": 16000.0}, {"category": "COCNAG", "name": "Marel Blue Swift", "opening": 4.0, "bp": 0.0, "sp": 14000.0}, {"category": "COCNAG", "name": "Henessey vsop", "opening": 6.0, "bp": 49.17, "sp": 16000.0}, {"category": "COCNAG", "name": "Henessey vs", "opening": 10.0, "bp": 49.17, "sp": 12000.0}, {"category": "GIN/VODKA", "name": "Gordons clear", "opening": 36.0, "bp": 2000.0, "sp": 4500.0}, {"category": "GIN/VODKA", "name": "Gordons lime", "opening": 36.0, "bp": 2108.33, "sp": 4500.0}, {"category": "GIN/VODKA", "name": "Gordons pink", "opening": 36.0, "bp": 2108.33, "sp": 4500.0}, {"category": "GIN/VODKA", "name": "Smirnoff red", "opening": 12.0, "bp": 1297.08, "sp": 4500.0}, {"category": "GIN/VODKA", "name": "Tanquaray no.10", "opening": 12.0, "bp": 4250.0, "sp": 8500.0}, {"category": "GIN/VODKA", "name": "Tanquaray gin", "opening": 24.0, "bp": 2416.67, "sp": 6000.0}, {"category": "GIN/VODKA", "name": "Tanquaray rangpur", "opening": 12.0, "bp": 2500.0, "sp": 6000.0}, {"category": "GIN/VODKA", "name": "Tanquaray royale", "opening": 12.0, "bp": 2500.0, "sp": 6000.0}, {"category": "RUM", "name": "Captain spiced", "opening": 12.0, "bp": 1833.33, "sp": 5000.0}, {"category": "LIQUOR/TEQUILA", "name": "casamigos reposado", "opening": 12.0, "bp": 6694.8, "sp": 12000.0}, {"category": "LIQUOR/TEQUILA", "name": "casamigos anejo", "opening": 6.0, "bp": 7457.7, "sp": 13000.0}, {"category": "LIQUOR/TEQUILA", "name": "casamigos blanco", "opening": 6.0, "bp": 6101.7, "sp": 11000.0}, {"category": "LIQUOR/TEQUILA", "name": "Astral Reposado", "opening": 24.0, "bp": 0.0, "sp": 6000.0}, {"category": "LIQUOR/TEQUILA", "name": "Astral Blanco", "opening": 18.0, "bp": 0.0, "sp": 6000.0}, {"category": "LIQUOR/TEQUILA", "name": "Baileys", "opening": 4.0, "bp": 2250.0, "sp": 5000.0}, {"category": "LIQUOR/TEQUILA", "name": "Donjulio blanco", "opening": 18.0, "bp": 7083.33, "sp": 13000.0}, {"category": "LIQUOR/TEQUILA", "name": "Donjulio reposado", "opening": 36.0, "bp": 7750.0, "sp": 14000.0}, {"category": "LIQUOR/TEQUILA", "name": "Don julio Anejo", "opening": 12.0, "bp": 7457.7, "sp": 15000.0}, {"category": "LIQUOR/TEQUILA", "name": "Jagermeister", "opening": 24.0, "bp": 2450.0, "sp": 6500.0}, {"category": "WHISKY BOTTLE", "name": "Jw black label 750ml", "opening": 96.0, "bp": 3370.0, "sp": 6000.0}, {"category": "WHISKY BOTTLE", "name": "Jw double black 750ml", "opening": 12.0, "bp": 4333.0, "sp": 8500.0}, {"category": "WHISKY BOTTLE", "name": "Jw gold 750ml", "opening": 6.0, "bp": 7333.0, "sp": 12000.0}, {"category": "WHISKY BOTTLE", "name": "jw green 750ml", "opening": 6.0, "bp": 7458.33, "sp": 13000.0}, {"category": "WHISKY BOTTLE", "name": "Bullet bourbon", "opening": 12.0, "bp": 3166.67, "sp": 7000.0}, {"category": "WHISKY BOTTLE", "name": "Singleton 12yrs", "opening": 18.0, "bp": 5375.0, "sp": 8500.0}, {"category": "WHISKY BOTTLE", "name": "Singleton 15yrs", "opening": 12.0, "bp": 6583.33, "sp": 11000.0}, {"category": "WHISKY BOTTLE", "name": "Singleton 18yrs", "opening": 3.0, "bp": 10500.0, "sp": 16000.0}, {"category": "WINES & CHAMPAGNES", "name": "Moet brut", "opening": 6.0, "bp": 8800.0, "sp": 15000.0}, {"category": "WINES & CHAMPAGNES", "name": "Moet rose", "opening": 6.0, "bp": 9800.0, "sp": 15000.0}, {"category": "WINES & CHAMPAGNES", "name": "Mucho mas Black", "opening": 12.0, "bp": 2200.0, "sp": 5000.0}, {"category": "WINES & CHAMPAGNES", "name": "Mucho mas white", "opening": 12.0, "bp": 2200.0, "sp": 5000.0}, {"category": "WINES & CHAMPAGNES", "name": "Pierre marcel red 750ml", "opening": 12.0, "bp": 1300.0, "sp": 4500.0}, {"category": "WINES & CHAMPAGNES", "name": "Rosso nobile chocolate", "opening": 12.0, "bp": 1500.0, "sp": 4500.0}];
+const today=()=>new Date().toLocaleDateString('en-CA');
+const money=n=>(Number(n)||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qty=n=>(Number(n)||0).toLocaleString('en-KE',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank=()=>({opening:0,added:0,comp:0,transfer:0,returned:0,closing:null});
+function fresh(){return {products:PRODUCTS.map(p=>({...p})),counters:[{id:'c1',name:'Counter 1'}],selected:'c1',date:today(),days:{},payments:{}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+if(!S.products?.length)S.products=PRODUCTS.map(p=>({...p}));
+if(!S.counters?.length)S.counters=[{id:'c1',name:'Counter 1'}];
+S.days ||= {};S.payments ||= {};S.selected ||= S.counters[0].id;S.date ||= today();
+let currentTab='stock';
+function persist(){localStorage.setItem(KEY,JSON.stringify(S))}
+function stateKey(date,cid){return date+'|'+cid}
+function ensure(date,cid){let k=stateKey(date,cid);if(!S.days[k]){let firstDay=(cid===S.counters[0].id&&date===S.date);S.days[k]={items:S.products.map(p=>({...p,...blank(),opening:firstDay?(+p.opening||0):0})),saved:false};}let day=S.days[k];for(const p of S.products){if(!day.items.some(x=>x.name===p.name))day.items.push({...p,...blank()})}return day}
+function selectedCounter(){return S.counters.find(c=>c.id===S.selected)||S.counters[0]}
+function calc(i){let available=(+i.opening||0)+(+i.added||0)+(+i.returned||0)-(+i.comp||0)-(+i.transfer||0);let sold=i.closing==null?null:available-(+i.closing||0);let netSold=sold==null?null:sold-(+i.returned||0);/* Returned units are added back to stock; gross sold is net sales plus returns. */return {available,sold,netSold,amount:sold==null?null:sold*(+i.sp||0),cost:netSold==null?null:netSold*(+i.bp||0),margin:netSold==null?null:sold*(+i.sp||0)-(+i.returned||0)*(+i.sp||0)-netSold*(+i.bp||0),returnedAmount:(+i.returned||0)*(+i.sp||0)}}
+function fillSelect(el,items,value){el.innerHTML=items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');el.value=value}
+function counterOptions(all=false){return (all?[{value:'all',label:'All counters'}]:[]).concat(S.counters.map(c=>({value:c.id,label:c.name})))}
+function stockSummary(day){let a=0,c=0,s=0,m=0;day.items.forEach(i=>{a+=+i.added||0;c+=+i.comp||0;let z=calc(i);if(z.amount!=null){s+=z.amount;m+=z.margin}});return {added:a,comp:c,sales:s,margin:m}}
+function renderStock(){
+fillSelect(document.querySelector('#counter'),counterOptions(),S.selected);document.querySelector('#workDate').value=S.date;
+let d=ensure(S.date,S.selected),sum=stockSummary(d);
+document.querySelector('#stockCards').innerHTML=`<div class="metric"><small>Products</small><strong>${S.products.length}</strong></div><div class="metric"><small>Units added</small><strong>${qty(sum.added)}</strong></div><div class="metric"><small>Complimentary units</small><strong>${qty(sum.comp)}</strong></div><div class="metric"><small>Recorded sales</small><strong>KES ${money(sum.sales)}</strong></div>`;
+let cats=[...new Set(S.products.map(p=>p.category))],html='<thead><tr><th>Product / Category</th><th>Opening</th><th>Added</th><th>Complimentary</th><th>Transfer out</th><th>Returned</th><th>Available</th><th>Closing</th><th>Net sold</th><th>B.P</th><th>S.P</th><th>Sales (KES)</th><th>Margin (KES)</th><th></th></tr></thead><tbody>';
+cats.forEach(cat=>{html+=`<tr class="category"><td colspan="14">${esc(cat)}</td></tr>`;let group=d.items.filter(i=>i.category===cat);let totals={opening:0,added:0,comp:0,transfer:0,returned:0,available:0,closing:0,sold:0,amount:0,margin:0};
+group.forEach(i=>{let ix=d.items.indexOf(i),z=calc(i);['opening','added','comp','transfer','returned','available','closing','sold','amount','margin'].forEach(k=>{let v=({opening:i.opening,added:i.added,comp:i.comp,transfer:i.transfer,returned:i.returned,available:z.available,closing:i.closing,sold:z.netSold,amount:z.amount,margin:z.margin})[k];if(v!=null)totals[k]+=v});
+html+=`<tr><td>${esc(i.name)}</td>${['opening','added','comp','transfer','returned'].map(f=>`<td><input type="number" min="0" step="any" data-index="${ix}" data-field="${f}" value="${i[f]??0}"></td>`).join('')}<td>${qty(z.available)}</td><td><input type="number" min="0" step="any" data-index="${ix}" data-field="closing" value="${i.closing??''}" placeholder="—"></td><td>${z.netSold==null?'—':qty(z.netSold)}</td><td><input type="number" min="0" step=".01" data-index="${ix}" data-field="bp" value="${i.bp??0}"></td><td><input type="number" min="0" step=".01" data-index="${ix}" data-field="sp" value="${i.sp??0}"></td><td>${z.amount==null?'—':money(z.amount)}</td><td>${z.margin==null?'—':money(z.margin)}</td><td><button class="btn danger" data-remove="${esc(i.name)}" title="Remove product">×</button></td></tr>`});
+html+=`<tr class="total"><td>Total ${esc(cat)}</td><td>${qty(totals.opening)}</td><td>${qty(totals.added)}</td><td>${qty(totals.comp)}</td><td>${qty(totals.transfer)}</td><td>${qty(totals.returned)}</td><td>${qty(totals.available)}</td><td>${qty(totals.closing)}</td><td>${qty(totals.sold)}</td><td></td><td></td><td>${money(totals.amount)}</td><td>${money(totals.margin)}</td><td></td></tr>`});
+document.querySelector('#stockTable').innerHTML=html+'</tbody>';
+}
+function aggregate(date,cid){let records=cid==='all'?S.counters.map(c=>({counter:c,day:S.days[stateKey(date,c.id)]})).filter(x=>x.day):[{counter:S.counters.find(c=>c.id===cid),day:S.days[stateKey(date,cid)]}].filter(x=>x.day);let map=new Map();records.forEach(({counter,day})=>day.items.forEach(i=>{let z=calc(i);if(z.netSold==null)return;let k=i.category+'|'+i.name;if(!map.has(k))map.set(k,{category:i.category,name:i.name,sold:0,returned:0,soldAmount:0,returnedAmount:0,cost:0,margin:0,counters:[]});let r=map.get(k);r.sold+=z.sold;r.returned+=+i.returned||0;r.soldAmount+=z.sold*(+i.sp||0);r.returnedAmount+=(+i.returned||0)*(+i.sp||0);r.cost+=z.cost||0;r.margin+=z.margin||0;r.counters.push(counter?.name||'Counter') }));return [...map.values()].sort((a,b)=>b.soldAmount-a.soldAmount)}
+function dates(){return Object.keys(S.days).map(k=>k.split('|')[0]).filter((v,i,a)=>a.indexOf(v)===i).sort().reverse()}
+function renderHistory(){let ds=dates();if(!ds.includes(document.querySelector('#historyDate').value))fillSelect(document.querySelector('#historyDate'),ds.map(d=>({value:d,label:d})),ds[0]||'');let date=document.querySelector('#historyDate').value;let oldCid=document.querySelector('#historyCounter').value||'all';fillSelect(document.querySelector('#historyCounter'),counterOptions(true),oldCid);let cid=document.querySelector('#historyCounter').value||'all';let rows=aggregate(date,cid);let total=rows.reduce((a,r)=>{a.sold+=r.sold;a.sales+=r.soldAmount;a.returns+=r.returnedAmount;a.cost+=r.cost;a.margin+=r.margin;return a},{sold:0,sales:0,returns:0,cost:0,margin:0});
+document.querySelector('#historyCards').innerHTML=`<div class="metric"><small>Net units sold</small><strong>${qty(total.sold)}</strong></div><div class="metric"><small>Net sales (KES)</small><strong>${money(total.sales-total.returns)}</strong></div><div class="metric"><small>Cost of goods sold</small><strong>${money(total.cost)}</strong></div><div class="metric"><small>Sales margin</small><strong>${money(total.margin)}</strong></div>`;
+let h='<thead><tr><th>Category</th><th>Product</th><th>Sold units</th><th>Sold amount (KES)</th><th>Returned units</th><th>Returned amount (KES)</th><th>Cost of goods sold (KES)</th><th>Sales margin (KES)</th></tr></thead><tbody>';
+rows.forEach(r=>h+=`<tr><td>${esc(r.category)}</td><td>${esc(r.name)}</td><td>${qty(r.sold)}</td><td>${money(r.soldAmount)}</td><td>${qty(r.returned)}</td><td>${money(r.returnedAmount)}</td><td>${money(r.cost)}</td><td>${money(r.margin)}</td></tr>`);
+h+=`<tr class="total"><td colspan="2">TOTAL</td><td>${qty(total.sold)}</td><td>${money(total.sales)}</td><td></td><td>${money(total.returns)}</td><td>${money(total.cost)}</td><td>${money(total.margin)}</td></tr></tbody>`;document.querySelector('#reportTable').innerHTML=h;
+let title=document.querySelector('#reportTitle').value||'Product Sales Report';document.querySelector('#printTitle').textContent=title;document.querySelector('#printMeta').textContent=`Date: ${date||'—'} · Counter: ${cid==='all'?'All counters':S.counters.find(c=>c.id===cid)?.name||cid}`;
+}
+function paymentKey(date,cid){return stateKey(date,cid)}
+function renderFinance(){let date=document.querySelector('#financeDate').value||S.date;document.querySelector('#financeDate').value=date;let oldCid=document.querySelector('#financeCounter').value||'all';fillSelect(document.querySelector('#financeCounter'),counterOptions(true),oldCid);let cid=document.querySelector('#financeCounter').value||'all';
+let payment=cid==='all'?S.counters.reduce((a,c)=>{let p=S.payments[paymentKey(date,c.id)]||{};['mpesa','pdq','pesapal','cash'].forEach(k=>a[k]+=(+p[k]||0));return a},{mpesa:0,pdq:0,pesapal:0,cash:0}):(S.payments[paymentKey(date,cid)]||{});
+['mpesa','pdq','pesapal','cash'].forEach(k=>document.querySelector('#pay'+k[0].toUpperCase()+k.slice(1)).value=payment[k]??0);
+let rows=aggregate(date,cid),expected=rows.reduce((a,r)=>a+r.soldAmount-r.returnedAmount,0),received=['mpesa','pdq','pesapal','cash'].reduce((a,k)=>a+(+payment[k]||0),0),diff=expected-received;
+document.querySelector('#financeCards').innerHTML=`<div class="metric"><small>Expected sales</small><strong>KES ${money(expected)}</strong></div><div class="metric"><small>Total received</small><strong>KES ${money(received)}</strong></div><div class="metric"><small>Difference</small><strong class="${Math.abs(diff)<.005?'good':'bad'}">KES ${money(diff)}</strong></div>`;
+document.querySelector('#reconCards').innerHTML=`<div class="metric"><small>M-Pesa</small><strong>${money(payment.mpesa)}</strong></div><div class="metric"><small>PDQ</small><strong>${money(payment.pdq)}</strong></div><div class="metric"><small>Pesapal</small><strong>${money(payment.pesapal)}</strong></div><div class="metric"><small>Cash</small><strong>${money(payment.cash)}</strong></div>`;
+let msg=document.querySelector('#reconMessage');msg.className='status '+(Math.abs(diff)<.005?'good':'bad');msg.textContent=Math.abs(diff)<.005?'Balanced: payments match recorded sales.':diff>0?`Short by KES ${money(diff)}. Check the transactions and counter records.`:`Over by KES ${money(-diff)}. Payments exceed recorded sales.`;
+}
+
+// Import and scanning tools. Imported data is previewed first; nothing changes until confirmed.
+let importRows = [];
+let barcodeStream = null;
+let barcodeFrame = null;
+let lastBarcode = '';
+let lastBarcodeAt = 0;
+S.barcodeMap ||= {};
+
+function setScanStatus(message){ document.querySelector('#scanStatus').textContent = message; }
+function normalizeHeader(v){ return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' '); }
+function parseRowsFromGrid(grid){
+  const rows = grid.filter(r => Array.isArray(r) && r.some(c => String(c??'').trim()));
+  if(!rows.length) return [];
+  let headerIndex = rows.findIndex(r => r.some(c => /product|item|name|description/i.test(String(c||''))));
+  if(headerIndex < 0) headerIndex = 0;
+  const headers = rows[headerIndex].map(normalizeHeader);
+  const findCol = patterns => headers.findIndex(h => patterns.some(p => h===p || h.includes(p)));
+  let nameCol=findCol(['product','item name','product name','item','description','name']);
+  let categoryCol=findCol(['category','group','department']);
+  let qtyCol=findCol(['opening','quantity','qty','stock','units','count','added']);
+  let bpCol=findCol(['buy price','buying price','cost price','bp']);
+  let spCol=findCol(['sell price','selling price','retail price','sp']);
+  if(nameCol<0) nameCol=0;
+  return rows.slice(headerIndex+1).map(r=>{
+    const name=String(r[nameCol]??'').trim();
+    const quantity=qtyCol<0?0:Number(String(r[qtyCol]??'').replace(/,/g,''))||0;
+    return {category:categoryCol<0?'IMPORTED':String(r[categoryCol]||'IMPORTED').trim(),name,quantity:Math.max(0,quantity),bp:bpCol<0?null:(Number(r[bpCol])||0),sp:spCol<0?null:(Number(r[spCol])||0)};
+  }).filter(x=>x.name && !/^total$/i.test(x.name));
+}
+function showImportPreview(rows){
+  importRows=rows;
+  const wrap=document.querySelector('#importPreviewWrap'),actions=document.querySelector('#importActions'),table=document.querySelector('#importPreview');
+  if(!rows.length){wrap.hidden=true;actions.hidden=true;setScanStatus('I could not identify product rows. Try a clearer image or a file with column headings such as Product and Quantity.');return;}
+  table.innerHTML='<thead><tr><th>Category</th><th>Product</th><th>Quantity</th><th>Buy price</th><th>Sell price</th></tr></thead><tbody>'+rows.map((r,i)=>`<tr><td><input data-imp="${i}" data-key="category" value="${esc(r.category)}"></td><td><input data-imp="${i}" data-key="name" value="${esc(r.name)}"></td><td><input type="number" min="0" step="any" data-imp="${i}" data-key="quantity" value="${r.quantity}"></td><td><input type="number" min="0" step="any" data-imp="${i}" data-key="bp" value="${r.bp??''}" placeholder="Keep existing"></td><td><input type="number" min="0" step="any" data-imp="${i}" data-key="sp" value="${r.sp??''}" placeholder="Keep existing"></td></tr>`).join('')+'</tbody>';
+  wrap.hidden=false;actions.hidden=false;setScanStatus(`${rows.length} row(s) detected. Review or correct the rows, then choose “Add reviewed rows to stock”.`);
+}
+document.querySelector('#readList').addEventListener('click',async()=>{
+  const file=document.querySelector('#listFile').files[0];if(!file){setScanStatus('Choose a photo, Excel, CSV or PDF file first.');return;}
+  setScanStatus('Reading file…');
+  try{
+    const ext=file.name.toLowerCase().split('.').pop();let rows=[];
+    if(['xlsx','xls'].includes(ext)){
+      if(!window.XLSX)throw new Error('Excel reader could not load. Check your internet connection and reload this page.');
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];rows=parseRowsFromGrid(XLSX.utils.sheet_to_json(ws,{header:1,defval:''}));
+    }else if(ext==='csv'){
+      const text=await file.text();rows=parseRowsFromGrid(text.split(/\r?\n/).map(line=>line.split(',')));
+    }else if(ext==='pdf'){
+      if(!window.pdfjsLib)throw new Error('PDF reader could not load. Check your internet connection and reload this page.');
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let grid=[];
+      for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo),content=await page.getTextContent(),lineMap=new Map();for(const item of content.items){const y=Math.round(item.transform?.[5]||0);if(!lineMap.has(y))lineMap.set(y,[]);lineMap.get(y).push({x:item.transform?.[4]||0,text:item.str});}for(const y of [...lineMap.keys()].sort((a,b)=>b-a)){const cells=lineMap.get(y).sort((a,b)=>a.x-b.x).map(x=>x.text.trim()).filter(Boolean);if(cells.length)grid.push(cells);}}
+      rows=parseRowsFromGrid(grid);
+    }else if(file.type.startsWith('image/')){
+      if(!window.Tesseract)throw new Error('Photo reader could not load. Check your internet connection and reload this page.');
+      const result=await Tesseract.recognize(file,'eng');const lines=result.data.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      rows=parseRowsFromGrid(lines.map(line=>line.split(/\s{2,}|\t|\|/)));
+      if(!rows.length){
+        // Fallback for simple photographed lists: take the final number on each line as quantity.
+        rows=lines.map(line=>{const m=line.match(/^(.*?)(?:\s+)(\d+(?:\.\d+)?)\s*$/);return m?{category:'IMPORTED',name:m[1].trim(),quantity:+m[2],bp:null,sp:null}:null}).filter(Boolean);
+      }
+    }else throw new Error('Unsupported file type. Use a photo, .xlsx, .xls, .csv or .pdf.');
+    showImportPreview(rows);
+  }catch(err){setScanStatus('Could not read this file: '+err.message);}
+});
+document.querySelector('#importPreview').addEventListener('change',e=>{
+  const i=Number(e.target.dataset.imp),key=e.target.dataset.key;if(!Number.isInteger(i)||!key)return;
+  importRows[i][key]=['quantity','bp','sp'].includes(key)?(e.target.value===''?null:Number(e.target.value)):e.target.value;
+});
+document.querySelector('#cancelImport').addEventListener('click',()=>{importRows=[];document.querySelector('#importPreviewWrap').hidden=true;document.querySelector('#importActions').hidden=true;setScanStatus('Preview cancelled. Your stock was not changed.');});
+document.querySelector('#applyImport').addEventListener('click',()=>{
+  if(!importRows.length)return;
+  const field=document.querySelector('#importTarget').value,cid=S.selected,day=ensure(S.date,cid);let added=0,updated=0;
+  importRows.forEach(r=>{
+    let p=S.products.find(x=>x.name.toLowerCase()===r.name.trim().toLowerCase());
+    if(!p){p={category:r.category||'IMPORTED',name:r.name.trim(),bp:r.bp??0,sp:r.sp??0};S.products.push(p);Object.values(S.days).forEach(d=>d.items.push({...p,...blank()}));}
+    else {if(r.category)p.category=r.category;if(r.bp!=null)p.bp=r.bp;if(r.sp!=null)p.sp=r.sp;}
+    let item=day.items.find(x=>x.name.toLowerCase()===p.name.toLowerCase());
+    if(!item){item={...p,...blank()};day.items.push(item);}
+    item[field]=field==='opening'?Math.max(0,Number(r.quantity||0)):Math.max(0,Number(item[field]||0)+Number(r.quantity||0));added++;
+    updated++;
+  });
+  importRows=[];document.querySelector('#importPreviewWrap').hidden=true;document.querySelector('#importActions').hidden=true;renderAll();setScanStatus(`${updated} product row(s) imported into ${field==='opening'?'Opening stock':'Added stock'} for ${selectedCounter().name}.`);
+});
+async function scanBarcodeLoop(){
+  const video=document.querySelector('#barcodeVideo');
+  if(!window.BarcodeDetector){setScanStatus('Barcode scanning is not supported by this browser. Try Chrome on Android or use the photo / Excel import.');return;}
+  const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
+  const tick=async()=>{
+    if(!barcodeStream)return;
+    try{
+      if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){const code=codes[0].rawValue,now=Date.now();if(code!==lastBarcode||now-lastBarcodeAt>1800){lastBarcode=code;lastBarcodeAt=now;let name=Object.keys(S.barcodeMap).find(k=>S.barcodeMap[k]===code);
+        if(!name){name=prompt(`New barcode: ${code}\\nEnter the exact product name to link it to:`);if(name?.trim()){const p=S.products.find(x=>x.name.toLowerCase()===name.trim().toLowerCase());if(p){S.barcodeMap[p.name]=code;name=p.name;}else{name='';alert('That product is not in the product list yet. Add it first, then scan again.');}}}
+        if(name){const d=ensure(S.date,S.selected),item=d.items.find(x=>x.name===name);if(item){item.added=(+item.added||0)+1;persist();renderStock();setScanStatus(`Scanned ${code}: added 1 unit to ${name}. Scan again to count another unit.`);}}
+      }}}
+    }catch(e){setScanStatus('Barcode scan error: '+e.message);}
+    barcodeFrame=requestAnimationFrame(tick);
+  };
+  tick();
+}
+document.querySelector('#startBarcode').addEventListener('click',async()=>{
+  try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access requires HTTPS or localhost in a supported browser.');
+    if(!window.BarcodeDetector)throw new Error('This browser does not support live barcode detection. Try an updated Chrome browser on Android.');
+    barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const video=document.querySelector('#barcodeVideo');video.srcObject=barcodeStream;video.hidden=false;await video.play();setScanStatus('Camera is on. Hold one product barcode steady in view. Each successful scan adds one unit to Added stock.');scanBarcodeLoop();
+  }catch(e){setScanStatus('Could not start camera: '+e.message);}
+});
+document.querySelector('#stopBarcode').addEventListener('click',()=>{
+  if(barcodeFrame)cancelAnimationFrame(barcodeFrame);barcodeFrame=null;
+  if(barcodeStream)barcodeStream.getTracks().forEach(t=>t.stop());barcodeStream=null;
+  const video=document.querySelector('#barcodeVideo');video.pause();video.srcObject=null;video.hidden=true;setScanStatus('Barcode camera stopped.');
+});
+
+function renderAll(){renderStock();renderHistory();renderFinance();persist()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['stock','history','finance'].forEach(id=>document.querySelector('#'+id).hidden=id!==currentTab);if(currentTab==='history')renderHistory();if(currentTab==='finance')renderFinance()}));
+document.querySelector('#counter').addEventListener('change',e=>{S.selected=e.target.value;renderStock()});
+document.querySelector('#workDate').addEventListener('change',e=>{S.date=e.target.value||today();renderStock()});
+document.querySelector('#addCounter').addEventListener('click',()=>{let name=prompt('Enter the new counter name (e.g. Counter 2):');if(!name?.trim())return;let id='c'+Date.now();S.counters.push({id,name:name.trim()});S.selected=id;renderAll()});
+document.querySelector('#renameCounter').addEventListener('click',()=>{let c=selectedCounter(),name=prompt('Rename counter:',c.name);if(name?.trim()){c.name=name.trim();renderAll()}});
+document.querySelector('#addProduct').addEventListener('click',()=>{let category=document.querySelector('#newCategory').value.trim(),name=document.querySelector('#newProduct').value.trim(),bp=+document.querySelector('#newBP').value||0,sp=+document.querySelector('#newSP').value||0;if(!category||!name){alert('Enter both category and product name.');return}if(S.products.some(p=>p.name.toLowerCase()===name.toLowerCase())){alert('That product already exists.');return}S.products.push({category,name,bp,sp});Object.values(S.days).forEach(d=>d.items.push({...S.products.at(-1),...blank()}));['newCategory','newProduct','newBP','newSP'].forEach(id=>document.querySelector('#'+id).value='');renderAll()});
+document.querySelector('#stockTable').addEventListener('change',e=>{let t=e.target;if(t.dataset.index===undefined)return;let d=ensure(S.date,S.selected),i=d.items[+t.dataset.index],f=t.dataset.field;i[f]=t.value===''&&f==='closing'?null:Math.max(0,+t.value||0);persist();renderStock()});
+document.querySelector('#stockTable').addEventListener('click',e=>{let n=e.target.dataset.remove;if(!n)return;if(!confirm('Remove '+n+' from the product list? Historical saved reports will remain.'))return;S.products=S.products.filter(p=>p.name!==n);Object.values(S.days).forEach(d=>d.items=d.items.filter(p=>p.name!==n));renderAll()});
+document.querySelector('#saveDay').addEventListener('click',()=>{let d=ensure(S.date,S.selected);d.saved=true;persist();alert('Counter and date saved. You can view it in History & Reports.');});
+document.querySelector('#nextDay').addEventListener('click',()=>{let d=ensure(S.date,S.selected);if(!confirm('Save this counter day and carry each closing balance into the next day opening?'))return;d.saved=true;let oldDate=S.date;let next=new Date(oldDate+'T12:00:00');next.setDate(next.getDate()+1);let nextDate=next.toLocaleDateString('en-CA');let k=stateKey(nextDate,S.selected);S.days[k]={items:d.items.map(i=>({...i,...blank(),opening:i.closing==null?calc(i).available:+i.closing})),saved:false};S.date=nextDate;persist();renderAll();alert('Day saved. Closing stock has been carried forward as the next opening stock.');});
+document.querySelector('#resetDay').addEventListener('click',()=>{if(!confirm('Clear Added, Complimentary, Transfer, Returned and Closing for this counter and date? Opening and prices will stay.'))return;let d=ensure(S.date,S.selected);d.items.forEach(i=>{i.added=0;i.comp=0;i.transfer=0;i.returned=0;i.closing=null});renderAll()});
+document.querySelector('#historyDate').addEventListener('change',renderHistory);document.querySelector('#historyCounter').addEventListener('change',renderHistory);document.querySelector('#reportTitle').addEventListener('input',renderHistory);
+document.querySelector('#printReport').addEventListener('click',()=>{renderHistory();window.print()});
+document.querySelector('#financeDate').value=S.date;document.querySelector('#financeDate').addEventListener('change',renderFinance);document.querySelector('#financeCounter').addEventListener('change',renderFinance);
+document.querySelector('#savePayments').addEventListener('click',()=>{let date=document.querySelector('#financeDate').value,cid=document.querySelector('#financeCounter').value;if(cid==='all'){alert('Choose an individual counter to enter and save payments. All counters is for viewing combined reconciliation.');return}let p={};['mpesa','pdq','pesapal','cash'].forEach(k=>p[k]=Math.max(0,+document.querySelector('#pay'+k[0].toUpperCase()+k.slice(1)).value||0));S.payments[paymentKey(date,cid)]=p;persist();renderFinance();alert('Payments saved.');});
+renderAll();
+</script></body></html>
